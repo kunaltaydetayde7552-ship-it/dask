@@ -2875,6 +2875,19 @@ class DataFrame(FrameBase):
                         f"({v.npartitions} != {result.npartitions})"
                     )
                 v = from_dask_array(v, index=result.index, meta=result._meta)
+            elif isinstance(v, np.ndarray):
+                if v.ndim != 1:
+                    raise ValueError("Array assignment only supports 1-D arrays")
+                if result.npartitions != 1:
+                    raise ValueError(
+                        "Materialized NumPy array assignment only supports "
+                        "one-partition DataFrames"
+                    )
+                v = from_dask_array(
+                    da.from_array(v, chunks=(len(v),)),
+                    index=result.index,
+                    meta=result._meta,
+                )
             else:
                 raise TypeError(f"Column assignment doesn't support type {type(v)}")
             args.extend([k, v])

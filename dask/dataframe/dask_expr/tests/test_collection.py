@@ -1404,6 +1404,26 @@ def test_array_assignment(df, pdf):
     assert "z" not in orig.columns
 
 
+def test_numpy_array_assignment_one_partition():
+    pdf = pd.DataFrame({"x": [10, 20, 30]}, index=[4, 8, 12])
+    df = from_pandas(pdf, npartitions=1)
+    values = np.arange(len(pdf))
+
+    assert_eq(df.assign(row_id=values), pdf.assign(row_id=values))
+
+
+def test_numpy_array_assignment_length_and_partitions():
+    pdf = pd.DataFrame({"x": [10, 20, 30]}, index=[4, 8, 12])
+    df = from_pandas(pdf, npartitions=1)
+
+    with pytest.raises(ValueError):
+        df.assign(row_id=np.arange(len(pdf) - 1)).compute()
+
+    multi_partition = from_pandas(pdf, npartitions=2)
+    with pytest.raises(ValueError, match="one-partition"):
+        multi_partition.assign(row_id=np.arange(len(pdf)))
+
+
 def test_columns_assignment():
     df = pd.DataFrame({"x": [1, 2, 3, 4]})
     ddf = from_pandas(df, npartitions=2)
